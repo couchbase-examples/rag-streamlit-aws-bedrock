@@ -1,5 +1,5 @@
 import tempfile
-from langchain_community.vectorstores import CouchbaseVectorStore
+from langchain_couchbase.vectorstores import CouchbaseSearchVectorStore
 from langchain_community.document_loaders import PyPDFLoader
 import os
 import streamlit as st
@@ -7,8 +7,7 @@ import boto3
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
-from langchain_community.embeddings.bedrock import BedrockEmbeddings
-from langchain.llms.bedrock import Bedrock 
+from langchain_aws import BedrockEmbeddings, BedrockLLM
 
 
 def check_environment_variable(variable_name):
@@ -47,7 +46,7 @@ def get_vector_store(
     index_name,
 ):
     """Return the Couchbase vector store"""
-    vector_store = CouchbaseVectorStore(
+    vector_store = CouchbaseSearchVectorStore(
         cluster=_cluster,
         bucket_name=db_bucket,
         scope_name=db_scope,
@@ -157,7 +156,7 @@ if __name__ == "__main__":
     prompt = ChatPromptTemplate.from_template(template)
 
     # Use the Bedrock LLM for the RAG
-    llm = Bedrock(client=bedrock_client, model_id=BEDROCK_LLM_MODEL)
+    llm = BedrockLLM(client=bedrock_client, model_id=BEDROCK_LLM_MODEL)
     # RAG chain
     chain = (
         {"context": retriever, "question": RunnablePassthrough()}
@@ -173,7 +172,7 @@ if __name__ == "__main__":
 
     prompt_without_rag = ChatPromptTemplate.from_template(template_without_rag)
 
-    llm_without_rag = Bedrock(client=bedrock_client, model_id=BEDROCK_LLM_MODEL)
+    llm_without_rag = BedrockLLM(client=bedrock_client, model_id=BEDROCK_LLM_MODEL)
 
     chain_without_rag = (
         {"question": RunnablePassthrough()}
